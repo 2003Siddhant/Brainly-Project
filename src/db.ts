@@ -1,4 +1,4 @@
-import { Model,Schema } from "mongoose";
+import { model,Schema } from "mongoose";
 
 const UserSchema=new Schema({
     username:{type:String,unique:true},
@@ -6,5 +6,5 @@ const UserSchema=new Schema({
 
 })
 
-export const UserModel=new Model("user",UserSchema)
+export const UserModel= model("user",UserSchema)
 
