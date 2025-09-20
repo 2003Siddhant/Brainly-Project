@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { UserModel } from "./db.js";
 const app=express();
-const jwt_password="12345";
+import { jwt_password } from "./config.js";
 app.use(express.json());
 
 // zod validation
@@ -108,7 +108,7 @@ app.post("/api/v1/signin",async (req,res)=>{
 })
 
 app.post("/api/v1/content",(req,res)=>{
-
+    const {title,link}=req.body;
 })
 
 app.get("/api/v1/content",(req,res)=>{
