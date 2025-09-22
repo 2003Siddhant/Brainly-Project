@@ -1,34 +1,14 @@
 import express from "express";
-import {z} from "zod";
+// import {z} from "zod";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
-import { UserModel } from "./db.js";
+import { ContentModel, LinkModel, UserModel } from "./db.js";
 const app=express();
 import { jwt_password } from "./config.js";
+import { authmiddleware } from "./middlewre.js";
+import { random } from "./util.js";
 app.use(express.json());
 
-// zod validation
-// const signupSchema = z.object({
-//   username: z
-//     .string()
-//     .min(3, "Username must be at least 3 characters")
-//     .max(10, "Username must not exceed 10 characters")
-//     .regex(/^[a-zA-Z0-9_]+$/, "Only letters, numbers, underscores allowed"),
-
-//   password: z
-//     .string()
-//     .min(8, "Password must be at least 8 characters")
-//     .max(20, "Password must not exceed 20 characters")
-//     .regex(/[A-Z]/, "Must contain at least one uppercase letter")
-//     .regex(/[a-z]/, "Must contain at least one lowercase letter")
-//     .regex(/[0-9]/, "Must contain at least one number")
-//     .regex(/[@$!%*?&]/, "Must contain at least one special character"),
-// });
-
-// const signinSchema = z.object({
-//   username: z.string().min(3),
-//   password: z.string().min(8),
-// });
 
 app.post("/api/v1/signup",async (req,res)=>{
     try{
@@ -67,13 +47,7 @@ app.post("/api/v1/signup",async (req,res)=>{
 app.post("/api/v1/signin",async (req,res)=>{
 
     try{
-        // const parsed = signinSchema.safeParse(req.body);
-        // if (!parsed.success) {
-        // return res.status(411).json({
-        //     error: "Error in inputs",
-        //     details: parsed.error.flatten(),
-        // });
-        // }
+        
         const {username,password}=req.body;
         const user=await UserModel.findOne({username});
 
@@ -107,23 +81,109 @@ app.post("/api/v1/signin",async (req,res)=>{
     }
 })
 
-app.post("/api/v1/content",(req,res)=>{
-    const {title,link}=req.body;
+app.post("/api/v1/content",authmiddleware,async (req,res)=>{
+    const {type,link}=req.body;
 
+    await ContentModel.create({
+        link,
+        type,
+        title:req.body.title,
+        UserId:req.userId,
+        tags:[]
+    })
+})
+
+app.get("/api/v1/content",authmiddleware,async (req,res)=>{
+     const userId = req.userId;
+    const content = await ContentModel.find({
+        userId: userId
+    }).populate("userId", "username")
+    res.json({
+        content
+    })
+})
+
+app.delete("/api/v1/content",authmiddleware,async(req,res)=>{
+    const contentId = req.body.contentId;
+
+    await ContentModel.deleteMany({
+        contentId,
+        userId: req.userId
+    })
+
+    res.json({
+        message: "Deleted"
+    })
+})
+
+app.post("/api/v1/brain/share", authmiddleware, async (req, res) => {
+    const share = req.body.share;
+    if (share) {
+            const existingLink = await LinkModel.findOne({
+                userId: req.userId
+            });
+
+            if (existingLink) {
+                res.json({
+                    hash: existingLink.hash
+                })
+                return;
+            }
+            const hash = random(10);
+            await LinkModel.create({
+                userId: req.userId,
+                hash: hash
+            })
+
+            res.json({
+                hash
+            })
+    } else {
+        await LinkModel.deleteOne({
+            userId: req.userId
+        });
+
+        res.json({
+            message: "Removed link"
+        })
+    }
+})
+
+app.get("/api/v1/brain/:shareLink", async (req, res) => {
+    const hash = req.params.shareLink;
+
+    const link = await LinkModel.findOne({
+        hash
+    });
+
+    if (!link) {
+        res.status(411).json({
+            message: "Sorry incorrect input"
+        })
+        return;
+    }
+    // userId
+    const content = await ContentModel.find({
+        userId: link.userId
+    })
+
+    console.log(link);
+    const user = await UserModel.findOne({
+        _id: link.userId
+    })
+
+    if (!user) {
+        res.status(411).json({
+            message: "user not found, error should ideally not happen"
+        })
+        return;
+    }
+
+    res.json({
+        username: user.username,
+        content: content
+    })
 
 })
 
-app.get("/api/v1/content",(req,res)=>{
-
-})
-
-app.delete("/api/v1/content",(req,res)=>{
-
-})
-
-app.post("/api/v1/brain/share",(req,res)=>{
-    
-})
-app.get("/api/v1/brain:shareLink",(req,res)=>{
-
-})
+app.listen(3000);
