@@ -1,12 +1,13 @@
 import mongoose, { model,Schema } from "mongoose";
-import { string } from "zod";
-import { required } from "zod/mini";
+
 
 const UserSchema=new Schema({
     username:{type:String,unique:true},
     password:String,
 
 })
+export const UserModel= model("User",UserSchema)
+
 const ContentSchema= new Schema({
     title:String,
     link:String,
@@ -14,7 +15,10 @@ const ContentSchema= new Schema({
     UserId:{type:mongoose.Types.ObjectId,ref:'User',required:true}
 
 })
-
-export const UserModel= model("user",UserSchema)
+const Linkschema=new Schema({
+    hash:String,
+    userId:{type:mongoose.Types.ObjectId,ref:'User',require:true,unique:true}
+})
 export const ContentModel=model("content",ContentSchema);
+export const LinkModel=model("Link",Linkschema);
 
